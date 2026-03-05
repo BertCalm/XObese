@@ -35,12 +35,16 @@ public:
 private:
     xobese::SynthEngine synthEngine;
 
-    // Cached parameter pointers for audio-thread access
+    // Cached parameter pointers for lock-free audio-thread reads
     std::atomic<float>* pAmpA = nullptr;
     std::atomic<float>* pAmpD = nullptr;
     std::atomic<float>* pAmpS = nullptr;
     std::atomic<float>* pAmpR = nullptr;
     std::atomic<float>* pMasterVol = nullptr;
+    std::atomic<float>* pMojo = nullptr;
+    std::atomic<float>* pSubLvl = nullptr;
+    std::atomic<float>* pSubOct = nullptr;  // AudioParameterChoice raw value = index
+    std::atomic<float>* pGrpMix = nullptr;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(XObeseProcessor)
 };

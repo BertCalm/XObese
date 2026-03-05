@@ -1,6 +1,7 @@
 #pragma once
 
 #include "VoiceAllocator.h"
+#include "WavetableBank.h"
 #include <juce_audio_processors/juce_audio_processors.h>
 
 namespace xobese {
@@ -12,11 +13,13 @@ public:
 
     void processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi);
 
-    // Called by PluginProcessor before processBlock to push APVTS values
+    // Push all parameter values from APVTS (called once per block)
     void updateParameters(float ampA, float ampD, float ampS, float ampR,
-                          float masterVolDb);
+                          float masterVolDb, float mojo, float subLevelDb,
+                          int subOct, float grpMix);
 
 private:
+    WavetableBank wavetableBank; // Owned — generated once at prepare()
     VoiceAllocator voiceAllocator;
     double sampleRate = 44100.0;
     float masterGain = 0.5f;

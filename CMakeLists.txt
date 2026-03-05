@@ -44,6 +44,7 @@ target_sources(XObese PRIVATE
     Source/DSP/Oscillator.cpp
     Source/DSP/Envelope.cpp
     Source/DSP/VoiceAllocator.cpp
+    Source/DSP/WavetableBank.cpp
 
     # Util
     Source/Util/MathUtils.h

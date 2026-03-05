@@ -12,6 +12,10 @@ XObeseProcessor::XObeseProcessor()
     pAmpS = apvts.getRawParameterValue("p_amp_s");
     pAmpR = apvts.getRawParameterValue("p_amp_r");
     pMasterVol = apvts.getRawParameterValue("p_master_vol");
+    pMojo = apvts.getRawParameterValue("p_mojo");
+    pSubLvl = apvts.getRawParameterValue("p_sub_lvl");
+    pSubOct = apvts.getRawParameterValue("p_sub_oct");
+    pGrpMix = apvts.getRawParameterValue("p_grp_mix");
 }
 
 void XObeseProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
@@ -28,10 +32,14 @@ void XObeseProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiB
 {
     juce::ScopedNoDenormals noDenormals;
 
-    // Push APVTS values to engine (once per block)
+    // Sub octave: choice index 0=-2, 1=-1, 2=0
+    int subOctIndex = (int)pSubOct->load();
+    int subOctOffset = subOctIndex - 2; // maps 0→-2, 1→-1, 2→0
+
     synthEngine.updateParameters(
         pAmpA->load(), pAmpD->load(), pAmpS->load(), pAmpR->load(),
-        pMasterVol->load());
+        pMasterVol->load(), pMojo->load(), pSubLvl->load(),
+        subOctOffset, pGrpMix->load());
 
     synthEngine.processBlock(buffer, midi);
 }

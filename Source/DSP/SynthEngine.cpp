@@ -6,7 +6,8 @@ namespace xobese {
 void SynthEngine::prepare(double sr, int maxBlockSize)
 {
     sampleRate = sr;
-    voiceAllocator.prepare(sr, maxBlockSize);
+    // WavetableBank generates tables in its constructor — no re-init needed
+    voiceAllocator.prepare(sr, maxBlockSize, &wavetableBank);
 }
 
 void SynthEngine::reset()
@@ -15,15 +16,21 @@ void SynthEngine::reset()
 }
 
 void SynthEngine::updateParameters(float ampA, float ampD, float ampS, float ampR,
-                                    float masterVolDb)
+                                    float masterVolDb, float mojo, float subLevelDb,
+                                    int subOct, float grpMix)
 {
     masterGain = dbToGain(masterVolDb);
+    float subGain = dbToGain(subLevelDb);
 
     for (auto& voice : voiceAllocator.getVoices()) {
         voice.ampAttackMs = ampA;
         voice.ampDecayMs = ampD;
         voice.ampSustain = ampS;
         voice.ampReleaseMs = ampR;
+        voice.mojoBlend = mojo;
+        voice.subLevel = subGain;
+        voice.subOctOffset = subOct;
+        voice.groupMix = grpMix;
     }
 }
 

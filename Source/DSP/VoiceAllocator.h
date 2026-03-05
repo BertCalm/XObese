@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Voice.h"
+#include "WavetableBank.h"
 #include <array>
 
 namespace xobese {
@@ -9,7 +10,7 @@ static constexpr int kMaxVoices = 5;
 
 class VoiceAllocator {
 public:
-    void prepare(double sampleRate, int maxBlockSize);
+    void prepare(double sampleRate, int maxBlockSize, const WavetableBank* bank);
     void reset();
 
     void noteOn(int midiNote, float velocity);
