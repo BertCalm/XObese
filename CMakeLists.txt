@@ -57,6 +57,14 @@ target_sources(XObese PRIVATE
     Source/FX/Limiter.cpp
     Source/FX/FXChain.cpp
 
+    # UI
+    Source/UI/LookAndFeel_XObese.cpp
+    Source/UI/NotePad.cpp
+    Source/UI/FXPad.cpp
+    Source/UI/TopBar.cpp
+    Source/UI/VoiceDrawer.cpp
+    Source/UI/ReactionIcon.cpp
+
     # Util
     Source/Util/MathUtils.h
     Source/Util/PerlinNoise.h
