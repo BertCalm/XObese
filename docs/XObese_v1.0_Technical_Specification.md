@@ -75,11 +75,31 @@ All FX operate at the session sample rate. No internal oversampling in the FX bu
 
 ---
 
-## 2. Parameter Dictionary
+## 2. Wavetable Format & Oscillator Detail
+
+### 2.1 Wavetable Storage
+
+- **Format:** Single-cycle waveforms stored as 2048-sample, 32-bit float arrays.
+- **Built-in Tables:** Sine, Saw, Square are generated at startup via additive synthesis (bandlimited to Nyquist / 2 at each MIDI note to prevent aliasing). No external `.wav` files required for v1.0.
+- **Interpolation:** Linear interpolation between adjacent wavetable positions during morph. Cubic interpolation on the sample-level read to reduce quantisation noise.
+- **Anti-Aliasing:** Each waveform is pre-computed at multiple bandwidth-limited mip levels (one per octave, 10 levels for MIDI 0-127). The oscillator selects the appropriate mip level based on current pitch to suppress harmonics above Nyquist.
+
+### 2.2 Analog Drift Model (Mojo = 0.0)
+
+- **Pitch Drift:** Per-oscillator Perlin noise sampled at 0.1Hz, amplitude ±3 cents. Each of the 13 oscillators in a voice uses a different noise seed to prevent correlated drift.
+- **Soft-Clip:** `tanh()` waveshaper applied per-oscillator at unity gain. Adds subtle even harmonics without changing perceived loudness.
+
+### 2.3 LFO (Internal — Non-User-Facing)
+
+The Mojo analog drift uses a single internal LFO per oscillator. No user-facing LFO is exposed in v1.0. Future versions may add a dedicated modulation LFO; the architecture should accommodate this via the modulation bus (see Architecture doc).
+
+---
+
+## 3. Parameter Dictionary
 
 All parameters exposed to the host DAW for automation. Range format: [Min, Max] (Default).
 
-### 2.1 Oscillator & Mix
+### 3.1 Oscillator & Mix
 
 | ID | Parameter Name | Range / Type | Default | Description |
 |---|---|---|---|---|
@@ -88,7 +108,7 @@ All parameters exposed to the host DAW for automation. Range format: [Min, Max] 
 | `p_sub_oct` | Sub Octave | -2, -1, 0 (selector) | -1 | Sub oscillator octave offset from root (-24st, -12st, or unison) |
 | `p_grp_mix` | Triplet Group Mix | 0.0 to 1.0 | 1.0 | Scales volume of Groups 2, 3, 4 |
 
-### 2.2 Amplitude Envelope
+### 3.2 Amplitude Envelope
 
 | ID | Parameter Name | Range / Type | Default | Description |
 |---|---|---|---|---|
@@ -97,7 +117,7 @@ All parameters exposed to the host DAW for automation. Range format: [Min, Max] 
 | `p_amp_s` | Amp Sustain | 0.0 to 1.0 | 0.8 | Held amplitude level while note is active |
 | `p_amp_r` | Amp Release | 0ms to 10000ms | 150ms | Time from note-off to silence |
 
-### 2.3 Filter
+### 3.3 Filter
 
 | ID | Parameter Name | Range / Type | Default | Description |
 |---|---|---|---|---|
@@ -108,14 +128,14 @@ All parameters exposed to the host DAW for automation. Range format: [Min, Max] 
 | `p_filt_env_a` | Filter Env Attack | 0ms to 5000ms | 1ms | Filter envelope attack time |
 | `p_filt_env_d` | Filter Env Decay | 0ms to 5000ms | 300ms | Filter envelope decay time |
 
-### 2.4 Saturation & Output
+### 3.4 Saturation & Output
 
 | ID | Parameter Name | Range / Type | Default | Description |
 |---|---|---|---|---|
 | `p_drive` | Obese Drive | 0.0 to 1.0 | 0.3 | Master asymmetric saturation |
 | `p_master_vol` | Master Volume | -inf to 0dB | -6dB | Final output gain (post-FX, pre-limiter) |
 
-### 2.5 FX Parameters
+### 3.5 FX Parameters
 
 | ID | Parameter Name | Range / Type | Default | Description |
 |---|---|---|---|---|
@@ -129,16 +149,16 @@ All parameters exposed to the host DAW for automation. Range format: [Min, Max] 
 | `p_fx_reverb_size` | Reverb Size | 0.0 to 1.0 | 0.5 | Room size / decay length |
 | `p_fx_reverb_mix` | Reverb Mix | 0.0 to 1.0 | 0.0 (off) | Dry/wet blend for reverb |
 
-### 2.6 Playable Surfaces
+### 3.6 Playable Surfaces
 
 | ID | Parameter Name | Range / Type | Default | Description |
 |---|---|---|---|---|
-| `p_pad1_x` | Note Pad X-Axis | 0.0 to 1.0 | 0.5 | Target assignable via UI dropdown (see Sec. 2.7) |
+| `p_pad1_x` | Note Pad X-Axis | 0.0 to 1.0 | 0.5 | Target assignable via UI dropdown (see Sec. 3.7) |
 | `p_pad1_y` | Note Pad Y-Axis | Note 24 to 96 | C3 | Pitch control |
-| `p_pad2_x` | FX Pad X-Axis | 0.0 to 1.0 | 0.5 | Target assignable via UI dropdown (see Sec. 2.7) |
-| `p_pad2_y` | FX Pad Y-Axis | 0.0 to 1.0 | 0.5 | Target assignable via UI dropdown (see Sec. 2.7) |
+| `p_pad2_x` | FX Pad X-Axis | 0.0 to 1.0 | 0.5 | Target assignable via UI dropdown (see Sec. 3.7) |
+| `p_pad2_y` | FX Pad Y-Axis | 0.0 to 1.0 | 0.5 | Target assignable via UI dropdown (see Sec. 3.7) |
 
-### 2.7 Modulation Destination Enum
+### 3.7 Modulation Destination Enum
 
 The following parameter IDs are valid targets for the Pad X/Y axis assignment dropdowns. The UI dropdown renders these as human-readable names.
 
@@ -162,11 +182,11 @@ The following parameter IDs are valid targets for the Pad X/Y axis assignment dr
 
 ---
 
-## 3. Playable Surface Algorithms (Note Pad)
+## 4. Playable Surface Algorithms (Note Pad)
 
 The Note Pad requires specific logic to handle the "Fret" system and Magnetic Snapping.
 
-### 3.1 Scale Library Arrays
+### 4.1 Scale Library Arrays
 
 Scales are defined as arrays of semitone intervals from the root.
 
@@ -176,7 +196,7 @@ Scales are defined as arrays of semitone intervals from the root.
 - **Dorian:** `[0, 2, 3, 5, 7, 9, 10]`
 - **Acid (Hexatonic):** `[0, 1, 3, 7, 8, 10]`
 
-### 3.2 Magnetic Snap Logic (Coder Spec)
+### 4.2 Magnetic Snap Logic (Coder Spec)
 
 When `SnapToScale == true`:
 
@@ -186,7 +206,7 @@ When `SnapToScale == true`:
 4. Apply interpolation (Lerp) over **20ms** from current pitch to the snapped pitch to prevent audio clicking.
 5. **Visual:** The corresponding Fret line's opacity jumps to 100%, and thickness expands from 2px to 4px.
 
-### 3.3 Cursor Lock Mode (macOS UI Logic)
+### 4.3 Cursor Lock Mode (macOS UI Logic)
 
 - **Trigger:** User clicks a "Padlock" icon in the UI header.
 - **Action:** `juce::MouseInputSource::enableUnboundedMouseMovement(true)` is called. Cursor is hidden.
@@ -194,11 +214,11 @@ When `SnapToScale == true`:
 
 ---
 
-## 4. UI/UX Blueprint & Component States
+## 5. UI/UX Blueprint & Component States
 
 UI must be responsive. Grid is defined in **relative percentages**, not absolute pixels, to accommodate iPad and Mac windows.
 
-### 4.1 Layout Grid
+### 5.1 Layout Grid
 
 - **Top Bar (10% height):** Preset Browser, Scale Selector Dropdown, Snap Toggle, Cursor Lock Toggle.
 - **Main Body (70% height):**
@@ -207,7 +227,7 @@ UI must be responsive. Grid is defined in **relative percentages**, not absolute
 - **Drawer Handle (5% height):** A tab at the bottom.
 - **Voice Drawer (Expanded, covers bottom 40%):** Reveals 4 columns (one for each Triplet Group) containing Cutoff, Resonance, and Volume sliders.
 
-### 4.2 Pop-Art Design System (The "Graduation" Ruleset)
+### 5.2 Pop-Art Design System (The "Graduation" Ruleset)
 
 - **Backgrounds:** Flat `#1C1C1E` (Dark Grey). No gradients.
 - **Borders:** All interactive elements must have a **3px solid `#000000`** border to mimic KAWS/Murakami ink lines.
@@ -218,35 +238,136 @@ UI must be responsive. Grid is defined in **relative percentages**, not absolute
 
 ---
 
-## 5. File System & Metadata
+## 6. File System & Metadata
 
 Presets are stored locally and packaged with the plugin.
 
-### 5.1 Directory Structure
+### 6.1 Directory Structure
 
 - **macOS:** `~/Library/Audio/Presets/XO_OX/XObese/`
 - **iOS:** Sandbox Documents Directory.
 
-### 5.2 JSON Schema (`.xobmeta`)
+### 6.2 JSON Schema (`.xobmeta`)
 
 ```json
 {
+  "schema_version": "1.0",
   "preset_name": "Murakami Bass",
   "category": "Acid",
   "author": "XO_OX",
+  "description": "Heavy 808 sub with aggressive acid triplets.",
   "scale_lock": true,
   "active_scale": "Minor Pentatonic",
   "root_note": "E",
   "pad1_x_dest": "p_drive",
+  "pad1_y_dest": "p_pad1_y",
   "pad2_x_dest": "p_fx_crush_depth",
   "pad2_y_dest": "p_fx_reverb_size",
-  "description": "Heavy 808 sub with aggressive acid triplets."
+  "parameters": {
+    "p_mojo": 0.3,
+    "p_sub_lvl": 0.0,
+    "p_sub_oct": -1,
+    "p_grp_mix": 1.0,
+    "p_amp_a": 5,
+    "p_amp_d": 200,
+    "p_amp_s": 0.8,
+    "p_amp_r": 150,
+    "p_filt_cut": 1200,
+    "p_filt_res": 0.45,
+    "p_filt_ktrk": 0.5,
+    "p_filt_env_amt": 0.7,
+    "p_filt_env_a": 1,
+    "p_filt_env_d": 250,
+    "p_drive": 0.6,
+    "p_master_vol": -6,
+    "p_fx_crush_depth": 16,
+    "p_fx_crush_rate": 44100,
+    "p_fx_chorus_rate": 0.8,
+    "p_fx_chorus_depth": 0.0,
+    "p_fx_delay_time": 250,
+    "p_fx_delay_fb": 0.3,
+    "p_fx_delay_mix": 0.0,
+    "p_fx_reverb_size": 0.5,
+    "p_fx_reverb_mix": 0.0
+  }
 }
+```
+
+All keys in the `parameters` object correspond 1:1 to the Parameter Dictionary IDs (Sec. 3). On load, any missing key uses the parameter's default value — this ensures forward-compatibility when new parameters are added in future versions.
+
+---
+
+## 7. Signal Flow Summary
+
+```
+MIDI Note-On
+    │
+    ▼
+┌─────────────────────────────────────────────┐
+│  VOICE (x5 max polyphony)                   │
+│                                              │
+│  Osc 0 (Sub) ──────────────────────┐        │
+│       -12st, triangle, no filter   │        │
+│                                    │        │
+│  Osc 1-3 (G1) ─► Filter 1 ─┐     │        │
+│  Osc 4-6 (G2) ─► Filter 2 ─┤     │        │
+│  Osc 7-9 (G3) ─► Filter 3 ─┤     ▼        │
+│  Osc 10-12(G4)─► Filter 4 ─┴─► Σ Mix      │
+│                                    │        │
+│  Amp Envelope (ADSR) ──────────► VCA        │
+│  Filter Envelope ──────────► Filters        │
+│  Velocity ─────────► Amp peak + Filt depth  │
+│  Aftertouch ───────► Filter cutoff offset   │
+└────────────────────────┬────────────────────┘
+                         │ (per-voice stereo out)
+                         ▼
+                    Σ Voice Mix
+                         │
+                         ▼
+                 Obese Saturation
+                         │
+                         ▼
+              ┌─── FX Bus (serial) ───┐
+              │ Bitcrusher             │
+              │ Chorus                 │
+              │ Delay                  │
+              │ Reverb                 │
+              └───────────┬───────────┘
+                          │
+                          ▼
+                    Master Volume
+                          │
+                          ▼
+                  Brickwall Limiter
+                          │
+                          ▼
+                   Stereo Output
 ```
 
 ---
 
-## 6. QA Acceptance Criteria
+## 8. Platform-Specific Considerations
+
+### 8.1 macOS (AU / VST3 / Standalone)
+
+- **Minimum OS:** macOS 12 (Monterey). Required for native Apple Silicon support.
+- **Buffer Sizes:** Must operate correctly at 64, 128, 256, 512, 1024, and 2048 samples.
+- **Sample Rates:** 44.1kHz, 48kHz, 88.2kHz, 96kHz. DSP must be sample-rate agnostic (all time-based parameters converted to samples internally).
+- **Cursor Lock:** Uses `juce::MouseInputSource::enableUnboundedMouseMovement(true)` — macOS only. Not available on iOS.
+
+### 8.2 iOS (AUv3 / Standalone App)
+
+- **Minimum OS:** iOS 16.
+- **AUv3 Memory Limit:** Keep total memory footprint under **100MB** to avoid being killed by the host. Wavetable mip levels are the largest allocation (~2048 samples × 4 bytes × 10 levels × 3 waveforms × 13 oscillators × 5 voices ≈ 16MB peak).
+- **Touch Input:** Multi-touch via `juce::Component::mouseDrag` per finger. Both pads must track independent fingers simultaneously. No gesture recognisers that would conflict with host app gestures.
+- **Audio Session:** Standalone app configures `AVAudioSession` category `.playback` with `.mixWithOthers` option. AUv3 inherits the host's audio session.
+- **Background Audio:** Standalone app requests background audio entitlement. Audio continues when app is backgrounded (essential for live performance use).
+- **Screen Sizes:** Must render correctly on iPad mini (8.3") through iPad Pro 13". The percentage-based layout grid (Sec. 5.1) handles this, but minimum touch target size is **44×44pt** per Apple HIG.
+- **No Cursor Lock:** The Padlock icon is hidden on iOS builds. Touch input is inherently "locked" (finger stays on surface).
+
+---
+
+## 9. QA Acceptance Criteria
 
 Before release candidate approval, the build must pass the following hard constraints:
 
@@ -254,3 +375,6 @@ Before release candidate approval, the build must pass the following hard constr
 - **Voice Stealing:** In Key Mode, playing a 6th note (exceeding 5-voice max polyphony, 65 oscillators) must steal the oldest voice smoothly with a **5ms envelope fade** to prevent popping.
 - **CPU Thrashing:** Rapid, erratic movement across the Note Pad with SnapToScale enabled must not cause buffer underruns at a **128-sample buffer size** on base Apple Silicon.
 - **UI Redraw:** The Reaction Icon animation must run at **60fps** and not block the audio processing thread.
+- **iOS Memory:** Total memory footprint must stay under **100MB** during sustained 5-voice polyphony with all FX active.
+- **Sample Rate Switch:** Changing sample rate in the host must not produce audio glitches or crashes. All DSP state must reinitialise cleanly.
+- **Preset Recall:** Loading a `.xobmeta` preset must restore all parameters within **1 audio buffer** (no audible transition artifacts on instant preset change).
