@@ -6,6 +6,19 @@
 
 namespace xobese {
 
+struct SynthParams {
+    // Amp envelope
+    float ampA = 5.0f, ampD = 200.0f, ampS = 0.8f, ampR = 150.0f;
+    // Oscillator
+    float mojo = 0.5f, subLevelDb = 0.0f, grpMix = 1.0f;
+    int subOct = -1;
+    // Filter
+    float filtCut = 2000.0f, filtRes = 0.2f, filtKtrk = 0.5f;
+    float filtEnvAmt = 0.5f, filtEnvA = 1.0f, filtEnvD = 300.0f;
+    // Drive & output
+    float drive = 0.3f, masterVolDb = -6.0f;
+};
+
 class SynthEngine {
 public:
     void prepare(double sampleRate, int maxBlockSize);
@@ -13,16 +26,18 @@ public:
 
     void processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi);
 
-    // Push all parameter values from APVTS (called once per block)
-    void updateParameters(float ampA, float ampD, float ampS, float ampR,
-                          float masterVolDb, float mojo, float subLevelDb,
-                          int subOct, float grpMix);
+    void updateParameters(const SynthParams& params);
 
 private:
-    WavetableBank wavetableBank; // Owned — generated once at prepare()
+    WavetableBank wavetableBank;
     VoiceAllocator voiceAllocator;
     double sampleRate = 44100.0;
     float masterGain = 0.5f;
+
+    // Aftertouch state (smoothed)
+    float currentAftertouch = 0.0f;
+    float aftertouchTarget = 0.0f;
+    float aftertouchSlewRate = 0.0f; // per-sample slew for 10ms
 };
 
 } // namespace xobese

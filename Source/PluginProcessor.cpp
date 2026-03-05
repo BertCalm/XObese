@@ -16,6 +16,13 @@ XObeseProcessor::XObeseProcessor()
     pSubLvl = apvts.getRawParameterValue("p_sub_lvl");
     pSubOct = apvts.getRawParameterValue("p_sub_oct");
     pGrpMix = apvts.getRawParameterValue("p_grp_mix");
+    pFiltCut = apvts.getRawParameterValue("p_filt_cut");
+    pFiltRes = apvts.getRawParameterValue("p_filt_res");
+    pFiltKtrk = apvts.getRawParameterValue("p_filt_ktrk");
+    pFiltEnvAmt = apvts.getRawParameterValue("p_filt_env_amt");
+    pFiltEnvA = apvts.getRawParameterValue("p_filt_env_a");
+    pFiltEnvD = apvts.getRawParameterValue("p_filt_env_d");
+    pDrive = apvts.getRawParameterValue("p_drive");
 }
 
 void XObeseProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
@@ -32,15 +39,25 @@ void XObeseProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiB
 {
     juce::ScopedNoDenormals noDenormals;
 
-    // Sub octave: choice index 0=-2, 1=-1, 2=0
-    int subOctIndex = (int)pSubOct->load();
-    int subOctOffset = subOctIndex - 2; // maps 0→-2, 1→-1, 2→0
+    xobese::SynthParams p;
+    p.ampA = pAmpA->load();
+    p.ampD = pAmpD->load();
+    p.ampS = pAmpS->load();
+    p.ampR = pAmpR->load();
+    p.mojo = pMojo->load();
+    p.subLevelDb = pSubLvl->load();
+    p.subOct = (int)pSubOct->load() - 2; // choice index 0=-2, 1=-1, 2=0
+    p.grpMix = pGrpMix->load();
+    p.filtCut = pFiltCut->load();
+    p.filtRes = pFiltRes->load();
+    p.filtKtrk = pFiltKtrk->load();
+    p.filtEnvAmt = pFiltEnvAmt->load();
+    p.filtEnvA = pFiltEnvA->load();
+    p.filtEnvD = pFiltEnvD->load();
+    p.drive = pDrive->load();
+    p.masterVolDb = pMasterVol->load();
 
-    synthEngine.updateParameters(
-        pAmpA->load(), pAmpD->load(), pAmpS->load(), pAmpR->load(),
-        pMasterVol->load(), pMojo->load(), pSubLvl->load(),
-        subOctOffset, pGrpMix->load());
-
+    synthEngine.updateParameters(p);
     synthEngine.processBlock(buffer, midi);
 }
 

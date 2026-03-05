@@ -43,8 +43,15 @@ private:
     std::atomic<float>* pMasterVol = nullptr;
     std::atomic<float>* pMojo = nullptr;
     std::atomic<float>* pSubLvl = nullptr;
-    std::atomic<float>* pSubOct = nullptr;  // AudioParameterChoice raw value = index
+    std::atomic<float>* pSubOct = nullptr;
     std::atomic<float>* pGrpMix = nullptr;
+    std::atomic<float>* pFiltCut = nullptr;
+    std::atomic<float>* pFiltRes = nullptr;
+    std::atomic<float>* pFiltKtrk = nullptr;
+    std::atomic<float>* pFiltEnvAmt = nullptr;
+    std::atomic<float>* pFiltEnvA = nullptr;
+    std::atomic<float>* pFiltEnvD = nullptr;
+    std::atomic<float>* pDrive = nullptr;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(XObeseProcessor)
 };

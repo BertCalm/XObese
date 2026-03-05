@@ -45,9 +45,12 @@ target_sources(XObese PRIVATE
     Source/DSP/Envelope.cpp
     Source/DSP/VoiceAllocator.cpp
     Source/DSP/WavetableBank.cpp
+    Source/DSP/LadderFilter.cpp
+    Source/DSP/MojoEngine.cpp
 
     # Util
     Source/Util/MathUtils.h
+    Source/Util/PerlinNoise.h
 )
 
 target_include_directories(XObese PRIVATE Source)
