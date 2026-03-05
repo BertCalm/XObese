@@ -48,6 +48,15 @@ target_sources(XObese PRIVATE
     Source/DSP/LadderFilter.cpp
     Source/DSP/MojoEngine.cpp
 
+    # FX
+    Source/FX/Saturation.cpp
+    Source/FX/Bitcrusher.cpp
+    Source/FX/Chorus.cpp
+    Source/FX/PingPongDelay.cpp
+    Source/FX/DattorroReverb.cpp
+    Source/FX/Limiter.cpp
+    Source/FX/FXChain.cpp
+
     # Util
     Source/Util/MathUtils.h
     Source/Util/PerlinNoise.h

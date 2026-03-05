@@ -53,5 +53,16 @@ private:
     std::atomic<float>* pFiltEnvD = nullptr;
     std::atomic<float>* pDrive = nullptr;
 
+    // FX parameter pointers
+    std::atomic<float>* pCrushDepth = nullptr;
+    std::atomic<float>* pCrushRate = nullptr;
+    std::atomic<float>* pChorusRate = nullptr;
+    std::atomic<float>* pChorusDepth = nullptr;
+    std::atomic<float>* pDelayTime = nullptr;
+    std::atomic<float>* pDelayFb = nullptr;
+    std::atomic<float>* pDelayMix = nullptr;
+    std::atomic<float>* pReverbSize = nullptr;
+    std::atomic<float>* pReverbMix = nullptr;
+
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(XObeseProcessor)
 };

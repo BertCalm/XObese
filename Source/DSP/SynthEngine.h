@@ -2,6 +2,7 @@
 
 #include "VoiceAllocator.h"
 #include "WavetableBank.h"
+#include "FX/FXChain.h"
 #include <juce_audio_processors/juce_audio_processors.h>
 
 namespace xobese {
@@ -17,6 +18,8 @@ struct SynthParams {
     float filtEnvAmt = 0.5f, filtEnvA = 1.0f, filtEnvD = 300.0f;
     // Drive & output
     float drive = 0.3f, masterVolDb = -6.0f;
+    // FX
+    FXParams fx;
 };
 
 class SynthEngine {
@@ -31,13 +34,14 @@ public:
 private:
     WavetableBank wavetableBank;
     VoiceAllocator voiceAllocator;
+    FXChain fxChain;
     double sampleRate = 44100.0;
     float masterGain = 0.5f;
 
     // Aftertouch state (smoothed)
     float currentAftertouch = 0.0f;
     float aftertouchTarget = 0.0f;
-    float aftertouchSlewRate = 0.0f; // per-sample slew for 10ms
+    float aftertouchSlewRate = 0.0f;
 };
 
 } // namespace xobese

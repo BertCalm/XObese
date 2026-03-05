@@ -8,8 +8,8 @@ void SynthEngine::prepare(double sr, int maxBlockSize)
 {
     sampleRate = sr;
     voiceAllocator.prepare(sr, maxBlockSize, &wavetableBank);
+    fxChain.prepare(sr);
 
-    // 10ms aftertouch slew (spec 1.8)
     aftertouchSlewRate = 1.0f / (float)(sr * 0.01);
     currentAftertouch = 0.0f;
     aftertouchTarget = 0.0f;
@@ -18,6 +18,7 @@ void SynthEngine::prepare(double sr, int maxBlockSize)
 void SynthEngine::reset()
 {
     voiceAllocator.reset();
+    fxChain.reset();
     currentAftertouch = 0.0f;
     aftertouchTarget = 0.0f;
 }
@@ -44,6 +45,8 @@ void SynthEngine::updateParameters(const SynthParams& p)
         voice.filterEnvDecayMs = p.filtEnvD;
         voice.filterDrive = p.drive;
     }
+
+    fxChain.updateParameters(p.fx);
 }
 
 void SynthEngine::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
@@ -84,6 +87,9 @@ void SynthEngine::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffe
             voice.incrementAge();
         }
     }
+
+    // FX chain (post-voice, pre-master)
+    fxChain.processStereo(leftChannel, rightChannel, buffer.getNumSamples());
 
     // Master volume
     buffer.applyGain(masterGain);

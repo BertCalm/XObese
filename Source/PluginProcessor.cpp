@@ -23,6 +23,15 @@ XObeseProcessor::XObeseProcessor()
     pFiltEnvA = apvts.getRawParameterValue("p_filt_env_a");
     pFiltEnvD = apvts.getRawParameterValue("p_filt_env_d");
     pDrive = apvts.getRawParameterValue("p_drive");
+    pCrushDepth = apvts.getRawParameterValue("p_fx_crush_depth");
+    pCrushRate = apvts.getRawParameterValue("p_fx_crush_rate");
+    pChorusRate = apvts.getRawParameterValue("p_fx_chorus_rate");
+    pChorusDepth = apvts.getRawParameterValue("p_fx_chorus_depth");
+    pDelayTime = apvts.getRawParameterValue("p_fx_delay_time");
+    pDelayFb = apvts.getRawParameterValue("p_fx_delay_fb");
+    pDelayMix = apvts.getRawParameterValue("p_fx_delay_mix");
+    pReverbSize = apvts.getRawParameterValue("p_fx_reverb_size");
+    pReverbMix = apvts.getRawParameterValue("p_fx_reverb_mix");
 }
 
 void XObeseProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
@@ -56,6 +65,18 @@ void XObeseProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiB
     p.filtEnvD = pFiltEnvD->load();
     p.drive = pDrive->load();
     p.masterVolDb = pMasterVol->load();
+
+    // FX params
+    p.fx.drive = p.drive;
+    p.fx.crushBits = pCrushDepth->load();
+    p.fx.crushRate = pCrushRate->load();
+    p.fx.chorusRate = pChorusRate->load();
+    p.fx.chorusDepth = pChorusDepth->load();
+    p.fx.delayTime = pDelayTime->load();
+    p.fx.delayFeedback = pDelayFb->load();
+    p.fx.delayMix = pDelayMix->load();
+    p.fx.reverbSize = pReverbSize->load();
+    p.fx.reverbMix = pReverbMix->load();
 
     synthEngine.updateParameters(p);
     synthEngine.processBlock(buffer, midi);
