@@ -31,6 +31,21 @@ XObeseEditor::XObeseEditor(XObeseProcessor& p)
     topBar.onScaleChanged = [this](int idx) { notePad.setScale(idx); };
     topBar.onSnapToggled = [this](bool on) { notePad.setSnapEnabled(on); };
 
+    // Preset navigation
+    auto updatePresetDisplay = [this]() {
+        topBar.setPresetName(processor.getPresetManager().getCurrentPreset().name);
+    };
+
+    topBar.onPresetNext = [this, updatePresetDisplay]() {
+        processor.getPresetManager().nextPreset();
+        updatePresetDisplay();
+    };
+    topBar.onPresetPrev = [this, updatePresetDisplay]() {
+        processor.getPresetManager().prevPreset();
+        updatePresetDisplay();
+    };
+    topBar.setPresetName(p.getPresetManager().getCurrentPreset().name);
+
     // Voice drawer expand/collapse triggers re-layout
     voiceDrawer.onExpandedChanged = [this](bool) { layoutComponents(); };
 

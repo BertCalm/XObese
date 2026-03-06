@@ -5,7 +5,8 @@
 XObeseProcessor::XObeseProcessor()
     : AudioProcessor(BusesProperties()
                          .withOutput("Output", juce::AudioChannelSet::stereo(), true)),
-      apvts(*this, nullptr, "XObeseState", xobese::createParameterLayout())
+      apvts(*this, nullptr, "XObeseState", xobese::createParameterLayout()),
+      presetManager(apvts)
 {
     pAmpA = apvts.getRawParameterValue("p_amp_a");
     pAmpD = apvts.getRawParameterValue("p_amp_d");
@@ -90,6 +91,7 @@ juce::AudioProcessorEditor* XObeseProcessor::createEditor()
 void XObeseProcessor::getStateInformation(juce::MemoryBlock& destData)
 {
     auto state = apvts.copyState();
+    state.setProperty("presetIndex", presetManager.getCurrentIndex(), nullptr);
     auto xml = state.createXml();
     copyXmlToBinary(*xml, destData);
 }
@@ -97,8 +99,12 @@ void XObeseProcessor::getStateInformation(juce::MemoryBlock& destData)
 void XObeseProcessor::setStateInformation(const void* data, int sizeInBytes)
 {
     auto xml = getXmlFromBinary(data, sizeInBytes);
-    if (xml && xml->hasTagName(apvts.state.getType()))
-        apvts.replaceState(juce::ValueTree::fromXml(*xml));
+    if (xml && xml->hasTagName(apvts.state.getType())) {
+        auto tree = juce::ValueTree::fromXml(*xml);
+        int presetIdx = tree.getProperty("presetIndex", 0);
+        apvts.replaceState(tree);
+        presetManager.setState(presetIdx);
+    }
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()

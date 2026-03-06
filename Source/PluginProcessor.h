@@ -2,11 +2,14 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "DSP/SynthEngine.h"
+#include "State/PresetManager.h"
 
 class XObeseProcessor : public juce::AudioProcessor {
 public:
     XObeseProcessor();
     ~XObeseProcessor() override = default;
+
+    xobese::PresetManager& getPresetManager() { return presetManager; }
 
     void prepareToPlay(double sampleRate, int samplesPerBlock) override;
     void releaseResources() override;
@@ -21,10 +24,10 @@ public:
     bool isMidiEffect() const override { return false; }
     double getTailLengthSeconds() const override { return 0.0; }
 
-    int getNumPrograms() override { return 1; }
-    int getCurrentProgram() override { return 0; }
-    void setCurrentProgram(int) override {}
-    const juce::String getProgramName(int) override { return {}; }
+    int getNumPrograms() override { return presetManager.getNumPresets(); }
+    int getCurrentProgram() override { return presetManager.getCurrentIndex(); }
+    void setCurrentProgram(int index) override { presetManager.selectPreset(index); }
+    const juce::String getProgramName(int index) override { return presetManager.getPreset(index).name; }
     void changeProgramName(int, const juce::String&) override {}
 
     void getStateInformation(juce::MemoryBlock& destData) override;
@@ -34,6 +37,7 @@ public:
 
 private:
     xobese::SynthEngine synthEngine;
+    xobese::PresetManager presetManager;
 
     // Cached parameter pointers for lock-free audio-thread reads
     std::atomic<float>* pAmpA = nullptr;

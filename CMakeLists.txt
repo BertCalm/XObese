@@ -37,6 +37,7 @@ target_sources(XObese PRIVATE
 
     # State
     Source/State/ParameterLayout.cpp
+    Source/State/PresetManager.cpp
 
     # DSP
     Source/DSP/SynthEngine.cpp

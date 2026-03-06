@@ -17,7 +17,8 @@ public:
     // Callbacks
     std::function<void(int)> onScaleChanged;
     std::function<void(bool)> onSnapToggled;
-    std::function<void(int)> onPresetChanged;
+    std::function<void()> onPresetNext;
+    std::function<void()> onPresetPrev;
 
     void setPresetName(const juce::String& name);
     void setScaleIndex(int index);

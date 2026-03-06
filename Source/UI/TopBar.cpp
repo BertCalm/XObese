@@ -13,10 +13,10 @@ TopBar::TopBar()
     presetName.setColour(juce::Label::textColourId, Colours::textPrimary);
 
     presetLeft.onClick = [this] {
-        if (onPresetChanged) onPresetChanged(--currentPresetIndex);
+        if (onPresetPrev) onPresetPrev();
     };
     presetRight.onClick = [this] {
-        if (onPresetChanged) onPresetChanged(++currentPresetIndex);
+        if (onPresetNext) onPresetNext();
     };
 
     // Scale selector
